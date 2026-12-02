@@ -103,6 +103,9 @@ class _OfflineActivityEntryState extends ConsumerState<OfflineActivityEntry> {
           initialActivityId: entry.activityId,
           initialQuiz: ctx['offlineQuiz'] == true,
           backRoute: '${ctx['fromRoute'] ?? ctx['returnPath'] ?? '/library'}',
+          onBack: ctx['returnToPrevious'] == true
+              ? () => Navigator.of(context).pop()
+              : null,
         );
       },
     );
@@ -112,13 +115,14 @@ class _OfflineActivityEntryState extends ConsumerState<OfflineActivityEntry> {
   Widget build(BuildContext context) => FutureBuilder<Widget>(
     future: _content,
     builder: (context, snapshot) {
-      if (snapshot.hasError)
+      if (snapshot.hasError) {
         return Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Text('Unable to open prepared content. ${snapshot.error}'),
           ),
         );
+      }
       return snapshot.data ?? const Center(child: CircularProgressIndicator());
     },
   );

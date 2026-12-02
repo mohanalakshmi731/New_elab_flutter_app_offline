@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:uuid/uuid.dart';
@@ -40,6 +39,10 @@ class OfflineDatabase {
         payload TEXT NOT NULL, PRIMARY KEY(scope,class_id,language_id));
       CREATE TABLE IF NOT EXISTS offline_receipts (
         scope TEXT NOT NULL, id TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(scope,id));
+      CREATE TABLE IF NOT EXISTS learning_dna_cache (
+        scope TEXT NOT NULL, student TEXT NOT NULL, class_id TEXT NOT NULL,
+        subject_id TEXT NOT NULL, payload TEXT NOT NULL,
+        PRIMARY KEY(scope,student,class_id,subject_id));
       PRAGMA user_version = 1;
     ''');
   }
@@ -60,6 +63,7 @@ class OfflineDatabase {
         'offline_context',
         'offline_downloads',
         'offline_receipts',
+        'learning_dna_cache',
       ]) {
         for (final row in db.select('SELECT rowid,payload FROM $table')) {
           final payload = row['payload'] as String;
@@ -328,6 +332,52 @@ class OfflineDatabase {
         },
       )
       .toList();
+  void saveLearningDna(
+    String scope,
+    String student,
+    String classId,
+    String subjectId,
+    Map<String, dynamic> data,
+  ) => db.execute(
+    'INSERT OR REPLACE INTO learning_dna_cache VALUES (?,?,?,?,?)',
+    [scope, student, classId, subjectId, encode(data)],
+  );
+
+  Map<String, dynamic>? learningDna(
+    String scope,
+    String student,
+    String classId,
+    String subjectId,
+  ) {
+    final rows = db.select(
+      'SELECT payload FROM learning_dna_cache WHERE scope=? AND student=? AND class_id=? AND subject_id=?',
+      [scope, student, classId, subjectId],
+    );
+    return rows.isEmpty ? null : decode(rows.first['payload']);
+  }
+
+  List<Map<String, dynamic>> learningDnaAttempts(
+    String scope,
+    String identity,
+  ) => db
+      .select(
+        'SELECT a.activity_id,a.payload,e.payload AS event,e.status FROM offline_attempts a '
+        'LEFT JOIN offline_events e ON e.scope=a.scope AND e.id=a.id '
+        'WHERE a.scope=? AND a.identity=? ORDER BY a.rowid DESC',
+        [scope, identity],
+      )
+      .map(
+        (row) => {
+          ...decode(row['payload']),
+          'activity_id': row['activity_id'],
+          'event': row['event'] == null
+              ? <String, dynamic>{}
+              : decode(row['event']),
+          'sync_status': row['status'],
+        },
+      )
+      .toList();
+
   void removePack(String scope, String packId) {
     if (pending(scope, limit: 100000).any((e) => e['pack_id'] == packId)) {
       throw StateError(

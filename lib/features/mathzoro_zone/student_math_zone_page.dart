@@ -15,6 +15,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/services/js_compat.dart';
 import '../../state/providers.dart';
 import '../../widgets/web_content_view.dart';
+import '../mathzoro/learning_dna_page.dart';
 import '../mathzoro/mathzoro_controller.dart';
 import '../mathzoro/mathzoro_quiz.dart';
 import '../mathzoro/mz_html_text.dart';
@@ -147,6 +148,7 @@ class _StudentMathZonePageState extends ConsumerState<StudentMathZonePage> {
   );
 
   Json? _quizActivity;
+  Future<void>? _quizSubmission;
 
   final _roadScroll = ScrollController();
 
@@ -408,7 +410,20 @@ class _StudentMathZonePageState extends ConsumerState<StudentMathZonePage> {
         context,
         questions: questions,
         quizTitle: _activityTitle(activity),
-        onSubmitted: (s) => _onQuizSubmitted(s.answersPayload),
+        onSubmitted: (s) => _quizSubmission = _onQuizSubmitted(s.answersPayload),
+        onLearningDna: () async {
+          await _quizSubmission;
+          if (mounted)
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => LearningDnaPage(
+                  performance: _subjectPerformance,
+                  classId: _resolvedClassId,
+                  subjectId: _resolvedSubjectId,
+                ),
+              ),
+            );
+        },
       );
       _onQuizClose();
     } catch (e) {

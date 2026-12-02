@@ -1,3 +1,4 @@
+import '../mathzoro/learning_dna_button.dart';
 import '../../widgets/content_image.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -15,6 +16,7 @@ import '../../data/models/session.dart';
 import '../../data/services/js_compat.dart';
 import '../../state/providers.dart';
 import '../../widgets/app_loader.dart';
+import '../mathzoro/learning_dna_page.dart';
 import '../mathzoro/mz_ui.dart' show CssLinearGradient;
 import '../quiz/quiz_exam.dart';
 import 'zone_widgets.dart';
@@ -580,6 +582,22 @@ class _ZonePageState extends ConsumerState<_ZonePage> {
           _buildBanner(),
           const SizedBox(height: 24 + 16),
           _buildClassRow(isStudent),
+          if (isStudent) ...[
+            const SizedBox(height: 16),
+            LearningDnaButton(
+              onPressed: !jsTruthy(_selectedClassId) || !jsTruthy(_selectedSubjectId)
+                  ? null
+                  : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => LearningDnaPage(
+                        performance: _subjectPerformance,
+                        classId: jsStr(_selectedClassId) ?? '',
+                        subjectId: jsStr(_selectedSubjectId) ?? '',
+                        subject: _isMath ? 'math' : 'science',
+                      ),
+                    )),
+
+            ),
+          ],
           const SizedBox(height: 24 + 16),
           _buildRoadmap(isStudent),
           const SizedBox(height: 24 + 16),

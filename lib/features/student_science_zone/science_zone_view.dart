@@ -50,6 +50,22 @@ extension _ScienceZoneView on _StudentScienceZonePageState {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _banner(context),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: LearningDnaButton(
+                      onPressed: _resolvedClassId.isEmpty || _resolvedSubjectId.isEmpty
+                          ? null
+                          : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                              builder: (_) => LearningDnaPage(
+                                performance: _subjectPerformance,
+                                classId: _resolvedClassId,
+                                subjectId: _resolvedSubjectId,
+                                subject: 'science',
+                              ),
+                            )),
+
+                    ),
+                  ),
                   _roadmap(context),
                   _activityBoard(context),
                 ],

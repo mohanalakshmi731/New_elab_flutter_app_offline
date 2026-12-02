@@ -1,3 +1,4 @@
+import 'learning_dna_button.dart';
 import '../../widgets/content_image.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -14,6 +15,7 @@ import '../../core/utils/json.dart';
 import '../../data/services/js_compat.dart';
 import '../../router/app_router.dart';
 import '../../state/providers.dart';
+import 'learning_dna_page.dart';
 import 'mathzoro_controller.dart';
 import 'mathzoro_quiz.dart';
 import 'mz_ui.dart';
@@ -55,6 +57,7 @@ class _MathZoroStudentDashboardPageState extends ConsumerState<MathZoroStudentDa
 
   // Quiz modal
   _Json? _quizActivity;
+  Future<void>? _quizSubmission;
 
   // Toast
   bool _toastVisible = false;
@@ -466,7 +469,8 @@ class _MathZoroStudentDashboardPageState extends ConsumerState<MathZoroStudentDa
         context,
         questions: questions,
         quizTitle: _activityTitle(activity),
-        onSubmitted: (s) => _onQuizSubmitted(s.answersPayload),
+        onSubmitted: (s) => _quizSubmission = _onQuizSubmitted(s.answersPayload),
+        onLearningDna: () async { await _quizSubmission; if (mounted) Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LearningDnaPage(performance: _subjectPerformance, classId: _resolvedClassId, subjectId: _resolvedSubjectId))); },
       );
       _onQuizClose();
     } catch (e) {
@@ -549,6 +553,11 @@ class _MathZoroStudentDashboardPageState extends ConsumerState<MathZoroStudentDa
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    LearningDnaButton(
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LearningDnaPage(performance: _subjectPerformance, classId: _resolvedClassId, subjectId: _resolvedSubjectId))),
+
+                    ),
+                    const SizedBox(height: 16),
                     _row1(goalName, last, perfMap, bannerId),
                     const SizedBox(height: 32),
                     _row2(goalName),
