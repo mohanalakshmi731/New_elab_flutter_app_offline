@@ -1,3 +1,4 @@
+import '../mathzoro/learning_dna_button.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
@@ -24,6 +25,7 @@ import 'offline_workspace.dart';
 import 'offline_saved_dialog.dart';
 import 'offline_runtime.dart';
 import '../quiz/quiz_exam.dart';
+import '../mathzoro/learning_dna_page.dart';
 
 class OfflineActivityPage extends ConsumerStatefulWidget {
   const OfflineActivityPage({
@@ -33,12 +35,14 @@ class OfflineActivityPage extends ConsumerStatefulWidget {
     required this.initialActivityId,
     this.initialQuiz = false,
     this.backRoute = '/library',
+    this.onBack,
   });
   final Map<String, dynamic> pack;
   final List<Map<String, dynamic>> activities;
   final String initialActivityId;
   final bool initialQuiz;
   final String backRoute;
+  final VoidCallback? onBack;
   @override
   ConsumerState<OfflineActivityPage> createState() =>
       _OfflineActivityPageState();
@@ -432,7 +436,7 @@ class _OfflineActivityPageState extends ConsumerState<OfflineActivityPage>
         fullscreen: _fullscreen,
         completed: _completed,
         error: _error,
-        onBack: () => context.go(widget.backRoute),
+        onBack: widget.onBack ?? () => context.go(widget.backRoute),
         onBrowse: () => _scaffoldKey.currentState?.openDrawer(),
         onFullscreen: _toggleFullscreen,
         onRestart: () {
@@ -538,22 +542,45 @@ class _OfflineActivityPageState extends ConsumerState<OfflineActivityPage>
         ),
       );
     }
-    return QuizExamView(
-      key: ValueKey('quiz:$_id:${_attempts.length}'),
-      questions: _questions,
-      quizTitle: '${_activity['name']} ? Quiz',
-      offline: true,
-      embedded: true,
-      initialAnswers: _answers,
-      onAnswersChanged: (answers) {
-        setState(() => _answers = answers);
-        _db?.saveDraft(_scope, _identity, _packId, _id, _answers);
-      },
-      onSubmitted: (payload) {
-        _answers = asMap(payload['answers']) ?? {};
-        _submitQuiz();
-      },
-      onClose: () => _changeTab(0),
+    return Column(
+      children: [
+        if (_attempts.isNotEmpty &&
+            ref.read(sessionProvider).role == Role.student &&
+            (localActivityZone(_activity) == 'math' ||
+                localActivityZone(_activity) == 'science'))
+          LearningDnaButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => LearningDnaPage(
+                  performance: null,
+                  classId: '${_activity['zsl_class_id'] ?? ''}',
+                  subjectId: '${_activity['subject_id'] ?? ''}',
+                  subject: localActivityZone(_activity) ?? 'math',
+                ),
+              ),
+            ),
+            label: 'See Learning DNA',
+          ),
+        Expanded(
+          child: QuizExamView(
+            key: ValueKey('quiz:$_id:${_attempts.length}'),
+            questions: _questions,
+            quizTitle: '${_activity['name']} ? Quiz',
+            offline: true,
+            embedded: true,
+            initialAnswers: _answers,
+            onAnswersChanged: (answers) {
+              setState(() => _answers = answers);
+              _db?.saveDraft(_scope, _identity, _packId, _id, _answers);
+            },
+            onSubmitted: (payload) {
+              _answers = asMap(payload['answers']) ?? {};
+              _submitQuiz();
+            },
+            onClose: () => _changeTab(0),
+          ),
+        ),
+      ],
     );
   }
 }

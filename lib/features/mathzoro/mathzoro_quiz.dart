@@ -1,3 +1,4 @@
+import 'learning_dna_button.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
@@ -57,6 +58,7 @@ Future<void> showMathZoroQuiz(
   int passMark = 60,
   bool securityEnabled = true,
   int ticketsPerCorrect = 1,
+  VoidCallback? onLearningDna,
 }) {
   return Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
@@ -67,6 +69,7 @@ Future<void> showMathZoroQuiz(
         questions: questions,
         quizTitle: quizTitle,
         onSubmitted: onSubmitted,
+        onLearningDna: onLearningDna,
         timerEnabled: timerEnabled,
         timeLimitSeconds: timeLimitSeconds,
         showPalette: showPalette,
@@ -121,6 +124,7 @@ class MathZoroQuiz extends StatefulWidget {
     this.passMark = 60,
     this.securityEnabled = true,
     this.ticketsPerCorrect = 1,
+    this.onLearningDna,
   });
 
   final List<dynamic> questions;
@@ -134,6 +138,7 @@ class MathZoroQuiz extends StatefulWidget {
   final int passMark;
   final bool securityEnabled;
   final int ticketsPerCorrect;
+  final VoidCallback? onLearningDna;
 
   @override
   State<MathZoroQuiz> createState() => _MathZoroQuizState();
@@ -1363,6 +1368,13 @@ class _MathZoroQuizState extends State<MathZoroQuiz> with SingleTickerProviderSt
               }),
             ),
           ),
+          if (widget.onLearningDna != null) ...[
+            const SizedBox(height: 20),
+            LearningDnaButton(
+              onPressed: () { final action = widget.onLearningDna!; _closeQuiz(); action(); },
+              label: 'See Learning DNA',
+            ),
+          ],
           if (widget.showReview) ...[
             const SizedBox(height: 20),
             _constrained(720, _review(mobile)),

@@ -1,3 +1,4 @@
+import '../mathzoro/learning_dna_button.dart';
 import '../../widgets/content_image.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -16,6 +17,7 @@ import '../../data/services/js_compat.dart';
 import '../../data/services/services.dart';
 import '../../state/providers.dart';
 import '../../widgets/web_content_view.dart';
+import '../mathzoro/learning_dna_page.dart';
 import '../mathzoro/mathzoro_controller.dart';
 import '../mathzoro/mz_html_text.dart';
 import '../mathzoro/mz_ui.dart'
