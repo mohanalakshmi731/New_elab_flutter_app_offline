@@ -7,10 +7,12 @@ import '../core/realtime/echo_client.dart';
 import '../core/storage/secure_store.dart';
 import '../data/models/session.dart';
 import '../data/services/auth_service.dart';
+import '../data/services/offline_license_service.dart';
 import 'session_controller.dart';
 import 'lab_practice.dart';
 import '../features/offline/offline_runtime.dart';
 import '../features/offline/offline_service.dart';
+import '../features/offline_license/offline_license_state.dart';
 
 /// Core providers shared by the whole app.
 ///
@@ -59,6 +61,10 @@ final Provider<ApiClient> apiClientProvider = Provider<ApiClient>((ref) {
       return practice.apply({...payload, 'institute_id': session.instituteId});
     },
     tokenReader: () => ref.read(sessionProvider).userInfo?.token,
+    offlineLicenseHeaders: () =>
+        ref.read(offlineLicenseProvider).requestHeaders,
+    onOfflineLicenseInvalid: () =>
+        ref.read(offlineLicenseProvider.notifier).clear(),
     onUnauthorized: () =>
         ref.read(sessionProvider.notifier).logout(callApi: false),
   );
@@ -70,6 +76,10 @@ final contentCacheProvider = Provider<ContentCache>((ref) => ContentCache());
 
 final authServiceProvider = Provider<AuthService>(
   (ref) => AuthService(ref.watch(apiClientProvider)),
+);
+
+final offlineLicenseServiceProvider = Provider<OfflineLicenseService>(
+  (ref) => OfflineLicenseService(ref.watch(apiClientProvider)),
 );
 
 /// Laravel Echo / Reverb client (`app.config.globalProperties.$echo`).

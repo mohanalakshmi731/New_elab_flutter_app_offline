@@ -26,6 +26,8 @@ class ApiClient {
     this.onReachabilityChanged,
     this.isOffline,
     this.readOffline,
+    this.offlineLicenseHeaders,
+    this.onOfflineLicenseInvalid,
   }) : dio = Dio(
          BaseOptions(
            baseUrl: baseUrl ?? Env.apiEndpoint,
@@ -64,6 +66,9 @@ class ApiClient {
           final token = tokenReader() ?? '';
           if (token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
+          }
+          if (options.path.startsWith('/offline/')) {
+            options.headers.addAll(offlineLicenseHeaders?.call() ?? const {});
           }
           handler.next(options);
         },
@@ -136,7 +141,16 @@ class ApiClient {
             }
           }
           final status = error.response?.statusCode;
-          if (status == 401) {
+          final errorData = error.response?.data;
+          final invalidOfflineLicense =
+              errorData is Map &&
+              errorData['code'] == 'OFFLINE_LICENSE_INVALID';
+          if (invalidOfflineLicense) {
+            await onOfflineLicenseInvalid?.call();
+            if (error.requestOptions.extra[_silentKey] != true) {
+              AppToast.error(messageOf(error));
+            }
+          } else if (status == 401) {
             final path = error.requestOptions.path;
             if (!path.contains('logout')) {
               await onUnauthorized();
@@ -165,6 +179,8 @@ class ApiClient {
   final Dio dio;
   final bool Function()? isOffline;
   final Future<dynamic> Function(String, Map<String, dynamic>)? readOffline;
+  final Map<String, String> Function()? offlineLicenseHeaders;
+  final Future<void> Function()? onOfflineLicenseInvalid;
   bool _provesInternetReachability(RequestOptions request) {
     final host = request.uri.host.toLowerCase();
     return host != 'localhost' && host != '127.0.0.1' && host != '::1';

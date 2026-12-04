@@ -13,14 +13,19 @@ class Env {
   static String get apiBaseUrl => _stripTrailingSlash(_baseUrl.trim());
 
   /// The REST API root, `BASE_URL` + `/api/v1` (`VITE_API_ENDPOINT`).
-  static String get apiEndpoint => apiBaseUrl.isEmpty ? '' : '$apiBaseUrl/api/v1';
+  static String get apiEndpoint =>
+      apiBaseUrl.isEmpty ? '' : '$apiBaseUrl/api/v1';
 
   static const String reverbAppKey = String.fromEnvironment('REVERB_APP_KEY');
   static const String reverbHost = String.fromEnvironment('REVERB_HOST');
-  static const String _reverbPort =
-      String.fromEnvironment('REVERB_PORT', defaultValue: '443');
-  static const String _reverbScheme =
-      String.fromEnvironment('REVERB_SCHEME', defaultValue: 'wss');
+  static const String _reverbPort = String.fromEnvironment(
+    'REVERB_PORT',
+    defaultValue: '443',
+  );
+  static const String _reverbScheme = String.fromEnvironment(
+    'REVERB_SCHEME',
+    defaultValue: 'wss',
+  );
 
   static int get reverbPort => int.tryParse(_reverbPort) ?? 443;
 
@@ -43,9 +48,15 @@ class Env {
   /// `VITE_IS_MATHZORO` — selects the MathZoro student flavor.
   static const bool isMathzoro = bool.fromEnvironment('IS_MATHZORO');
 
-  static const bool proctorAiEnabled =
-      bool.fromEnvironment('PROCTOR_AI_ENABLED');
+  static const bool proctorAiEnabled = bool.fromEnvironment(
+    'PROCTOR_AI_ENABLED',
+  );
   static const String proctorAiUrl = String.fromEnvironment('PROCTOR_AI_URL');
+
+  /// Base64-encoded RSA public PEM used to verify offline certificates.
+  static const String offlineLicensePublicKey = String.fromEnvironment(
+    'OFFLINE_LICENSE_PUBLIC_KEY',
+  );
 
   /// Whether the mandatory values were supplied at build time.
   static bool get isConfigured => apiEndpoint.isNotEmpty;

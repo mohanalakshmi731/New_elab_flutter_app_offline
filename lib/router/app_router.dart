@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../features/offline/offline_runtime.dart';
+import '../features/offline_license/offline_license_admin_page.dart';
+import '../features/offline_license/device_activation_page.dart';
+import '../features/offline_license/offline_license_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -131,7 +134,15 @@ final routerProvider = Provider<GoRouter>((ref) {
     sessionProvider.select((s) => s.isLoggedIn),
     (_, loggedIn) => authChanged.value = loggedIn,
   );
+  final licenseChanged = ValueNotifier<bool>(
+    ref.read(offlineLicenseProvider).isValid,
+  );
+  ref.listen<bool>(
+    offlineLicenseProvider.select((s) => s.isValid),
+    (_, valid) => licenseChanged.value = valid,
+  );
   ref.onDispose(authChanged.dispose);
+  ref.onDispose(licenseChanged.dispose);
 
   final isMathzoro = Env.isMathzoro;
 
@@ -141,6 +152,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       path: '/offline',
       redirect: (_, _) =>
           Env.isMathzoro ? '/newlayout/newmathzone' : '/library',
+    ),
+    GoRoute(
+      path: '/device-activation',
+      builder: (_, _) => const DeviceActivationPage(),
     ),
 
     if (isMathzoro) ...[
@@ -259,6 +274,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           _page('/zslplan', (_) => const ZslPlanPage()),
           _page('/zslplanlist', (_) => const ZslPlanListPage()),
           _page('/subscription', (_) => const SubscriptionPage()),
+          _page('/offline-licenses', (_) => const OfflineLicenseAdminPage()),
           // Phase 3 — classes & courses
           _page(
             '/classlist',
@@ -347,7 +363,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: _rootKey,
     initialLocation: '/',
-    refreshListenable: authChanged,
+    refreshListenable: Listenable.merge([authChanged, licenseChanged]),
     routes: routes,
     errorBuilder: (context, state) =>
         Scaffold(body: Center(child: Text('Page not found: ${state.uri}'))),
@@ -360,7 +376,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           path == '/signup' ||
           path.startsWith('/signup/') ||
           path == '/selfsignup' ||
-          path == '/startexam';
+          path == '/startexam' ||
+          path == '/device-activation';
 
       if (!session.isLoggedIn) {
         return isPublic || path == '/'
@@ -370,6 +387,18 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (path == '/') return AppRoutes.homeFor(session);
       if (path == '/startexam') return null;
+
+      final activated = ref
+          .read(offlineLicenseProvider)
+          .validForInstitute(session.instituteId);
+      if (session.role != Role.admin &&
+          !activated &&
+          path != '/device-activation') {
+        return '/device-activation';
+      }
+      if (path == '/device-activation' && activated) {
+        return AppRoutes.homeFor(session);
+      }
 
       // MathZoro students must stay inside /newlayout (router.beforeEach).
       if (session.role == Role.student &&

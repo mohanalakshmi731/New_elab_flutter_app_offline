@@ -11,6 +11,7 @@ import 'core/config/env.dart';
 import 'core/storage/secure_store.dart';
 import 'state/providers.dart';
 import 'state/session_controller.dart';
+import 'features/offline_license/offline_license_state.dart';
 
 /// Port of `main.ts`: restores the persisted session (Pinia persisted state)
 /// before the first frame, then mounts the app.
@@ -25,6 +26,7 @@ Future<void> main() async {
 
   final store = SecureStore();
   final session = await SessionController.restore(store);
+  final offlineLicense = await OfflineLicenseState.restore(store);
   final prefs = await SharedPreferences.getInstance();
 
   runApp(
@@ -32,6 +34,7 @@ Future<void> main() async {
       overrides: [
         secureStoreProvider.overrideWithValue(store),
         initialSessionProvider.overrideWithValue(session),
+        initialOfflineLicenseProvider.overrideWithValue(offlineLicense),
         sharedPreferencesProvider.overrideWithValue(prefs),
       ],
       child: const ElabApp(),
@@ -42,7 +45,9 @@ Future<void> main() async {
 /// Windows / macOS: flavor-specific window title and a minimum size that
 /// keeps the layout usable (the mobile layout kicks in below 768px).
 Future<void> _configureDesktopWindow() async {
-  if (kIsWeb || !(Platform.isWindows || Platform.isMacOS || Platform.isLinux)) return;
+  if (kIsWeb || !(Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {
+    return;
+  }
   await windowManager.ensureInitialized();
   await windowManager.waitUntilReadyToShow(
     const WindowOptions(
