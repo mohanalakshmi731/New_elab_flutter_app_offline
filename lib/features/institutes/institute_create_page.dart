@@ -13,6 +13,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/files.dart';
 import '../../core/utils/json.dart';
+import '../../core/utils/toast.dart';
 import '../../data/services/js_compat.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
@@ -63,6 +64,7 @@ class _InstituteCreatePageState extends ConsumerState<InstituteCreatePage> {
   late final TextEditingController _email;
   late final TextEditingController _phone;
   late final TextEditingController _address;
+  late final TextEditingController _maxDevices;
 
   Timer? _redirect;
   bool _successDialogOpen = false;
@@ -77,13 +79,14 @@ class _InstituteCreatePageState extends ConsumerState<InstituteCreatePage> {
     _email = TextEditingController(text: asString(form['email']) ?? '');
     _phone = TextEditingController(text: asString(form['phone']) ?? '');
     _address = TextEditingController(text: asString(form['address']) ?? '');
+    _maxDevices = TextEditingController(text: asString(form['max_concurrent_devices']) ?? '');
     Future.microtask(_mounted);
   }
 
   @override
   void dispose() {
     _redirect?.cancel();
-    for (final c in [_instituteSearchEmail, _searchResultName, _name, _email, _phone, _address]) {
+    for (final c in [_instituteSearchEmail, _searchResultName, _name, _email, _phone, _address, _maxDevices]) {
       c.dispose();
     }
     super.dispose();
@@ -184,6 +187,7 @@ class _InstituteCreatePageState extends ConsumerState<InstituteCreatePage> {
       final validationError = validateInstituteForm(form);
       if (validationError != null) {
         _errorMessage = validationError;
+        AppToast.error(validationError);
         return;
       }
       final payload = buildCreateInstitutePayload(form, _selectedClassesWithAccess, _imageFile);
@@ -232,6 +236,7 @@ class _InstituteCreatePageState extends ConsumerState<InstituteCreatePage> {
       _email.clear();
       _phone.clear();
       _address.clear();
+      _maxDevices.clear();
     });
     _patch({
       'user_id': '',
@@ -246,6 +251,7 @@ class _InstituteCreatePageState extends ConsumerState<InstituteCreatePage> {
       'phone': '',
       'email': '',
       'allclass': <Object>[],
+      'max_concurrent_devices': '',
     });
   }
 
@@ -383,6 +389,14 @@ class _InstituteCreatePageState extends ConsumerState<InstituteCreatePage> {
           controller: _address,
           hint: 'Address',
           onChanged: (v) => _patch({'address': v}),
+        )),
+        FormGridItem(AppTextField(
+          label: 'Maximum concurrent devices',
+          hint: 'Leave blank for unlimited',
+          controller: _maxDevices,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onChanged: (v) => _patch({'max_concurrent_devices': v}),
         )),
         FormGridItem(AppSelect<Object>(
           label: 'State',

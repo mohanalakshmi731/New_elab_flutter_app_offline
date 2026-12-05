@@ -13,6 +13,7 @@ import '../../core/utils/external_link.dart';
 import '../../core/utils/files.dart';
 import '../../core/utils/json.dart';
 import '../../core/utils/pagination.dart';
+import '../../core/utils/toast.dart';
 import '../../data/services/js_compat.dart';
 import '../../data/services/services.dart';
 import '../../widgets/app_button.dart';
@@ -199,6 +200,7 @@ class _InstituteListPageState extends ConsumerState<InstituteListPage> {
         'country_code': '+${full['country_code']}',
         'address': jsOr(full['address'], ''),
         'is_math_zoro': jsTruthy(full['is_math_zoro']),
+        'max_concurrent_devices': asString(full['max_concurrent_devices']) ?? '',
         'image': null,
       };
       imagePreview = asString(jsOr(full['logo'], '')) ?? '';
@@ -914,6 +916,7 @@ class _EditInstituteDialogState extends ConsumerState<_EditInstituteDialog> {
   late final _email = TextEditingController(text: '${_form['email']}');
   late final _phone = TextEditingController(text: '${_form['phone']}');
   late final _address = TextEditingController(text: '${_form['address']}');
+  late final _maxDevices = TextEditingController(text: '${_form['max_concurrent_devices']}');
   late String _imagePreview = widget.initialPreview;
   UploadFile? _pickedImage;
   bool _isCreateBtnLoading = false;
@@ -924,6 +927,7 @@ class _EditInstituteDialogState extends ConsumerState<_EditInstituteDialog> {
     _email.dispose();
     _phone.dispose();
     _address.dispose();
+    _maxDevices.dispose();
     super.dispose();
   }
 
@@ -938,6 +942,12 @@ class _EditInstituteDialogState extends ConsumerState<_EditInstituteDialog> {
   }
 
   Future<void> _submitEditInstitute() async {
+    final maxText = _maxDevices.text.trim();
+    final maxNumber = int.tryParse(maxText);
+    if (maxText.isNotEmpty && (maxNumber == null || maxNumber < 1 || maxNumber > 100000)) {
+      AppToast.error('Concurrent devices must be between 1 and 100000');
+      return;
+    }
     final ctrl = ref.read(institutesControllerProvider.notifier);
     final nav = Navigator.of(context);
     setState(() => _isCreateBtnLoading = true);
@@ -948,6 +958,7 @@ class _EditInstituteDialogState extends ConsumerState<_EditInstituteDialog> {
         'email': _email.text,
         'phone': _phone.text,
         'address': _address.text,
+        'max_concurrent_devices': maxText,
       });
       nav.pop();
       await ctrl.getInstitutes();
@@ -1018,6 +1029,14 @@ class _EditInstituteDialogState extends ConsumerState<_EditInstituteDialog> {
         ),
       )),
       FormGridItem(AppTextField(label: 'Address', controller: _address, hint: 'Address', height: 40)),
+      FormGridItem(AppTextField(
+        label: 'Maximum concurrent devices',
+        hint: 'Leave blank for unlimited',
+        controller: _maxDevices,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        height: 40,
+      )),
       FormGridItem(AppSelect<Object>(
         label: 'State',
         value: _form['state_id'] as Object?,

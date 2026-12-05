@@ -67,9 +67,9 @@ class ApiClient {
           if (token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
-          if (options.path.startsWith('/offline/')) {
-            options.headers.addAll(offlineLicenseHeaders?.call() ?? const {});
-          }
+          // Include the device certificate on API requests so licensed
+          // sessions can be validated by the server.
+          options.headers.addAll(offlineLicenseHeaders?.call() ?? const {});
           handler.next(options);
         },
         onResponse: (response, handler) {
@@ -150,6 +150,8 @@ class ApiClient {
             if (error.requestOptions.extra[_silentKey] != true) {
               AppToast.error(messageOf(error));
             }
+          } else if (errorData is Map && errorData['code'] == 'CONCURRENT_DEVICE_LIMIT') {
+            // The login screen presents this limit as a dialog.
           } else if (status == 401) {
             final path = error.requestOptions.path;
             if (!path.contains('logout')) {

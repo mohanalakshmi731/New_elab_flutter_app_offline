@@ -39,6 +39,9 @@ class OfflineLicenseService {
   Future<dynamic> disableDevice(int id) =>
       _api.post('/offline-licenses/devices/$id/disable');
 
+  Future<dynamic> endDeviceSessions(int id) =>
+      _api.delete('/offline-licenses/devices/$id/sessions');
+
   Future<dynamic> deleteDevice(int id) =>
       _api.delete('/offline-licenses/devices/$id');
 

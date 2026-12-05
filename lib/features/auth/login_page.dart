@@ -1,6 +1,8 @@
+import '../offline_license/offline_license_state.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:bootstrap_icons/bootstrap_icons.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +18,7 @@ import '../../state/providers.dart';
 import '../../widgets/app_loader.dart';
 import '../../widgets/glass.dart';
 import '../dashboard/web_style.dart';
+import 'concurrent_device_dialog.dart';
 
 /// Port of `src/pages/LoginPage.vue` (eLabs flavor).
 class LoginPage extends ConsumerStatefulWidget {
@@ -38,6 +41,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _showForgot = false;
   bool _resetLinkSent = false;
   bool _loading = false;
+  bool _licensedLogin = false;
 
   /// The browser's validation bubble for the `type="email" required` reset
   /// email, shown when the form is submitted with an invalid value.
@@ -107,15 +111,23 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Future<void> _handleLogin() => _run(() async {
-        final response = await ref
-            .read(authServiceProvider)
-            .login(_username.text.trim(), _password.text, const Uuid().v4());
+        final licensedLogin = _licensedLogin;
+        if (licensedLogin && !ref.read(offlineLicenseProvider).isValid) {
+          if (mounted) context.go('/device-activation');
+          return;
+        }
+        dynamic response;
+        try {
+          response = await ref
+              .read(authServiceProvider)
+              .login(_username.text.trim(), _password.text, const Uuid().v4(), licensed: licensedLogin);
+        } on DioException catch (error) {
+          if (mounted && await showConcurrentDeviceLimit(context, error)) return;
+          rethrow;
+        }
 
         final institutes = asList(asMap(response)?['institutes']);
-        final institute = asMap(institutes.cast<dynamic>().firstWhere(
-              (i) => asBool(asMap(i)?['is_default']),
-              orElse: () => institutes.isNotEmpty ? institutes.first : null,
-            ));
+        final institute = ref.read(offlineLicenseProvider).selectInstitute(institutes, licensed: licensedLogin);
         final role = asString(dig(institute, ['roles', 0, 'name']));
         final isMathZoro = asBool(institute?['is_math_zoro']);
 
@@ -125,7 +137,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           return;
         }
 
-        ref.read(sessionProvider.notifier).setUserInfo(response);
+        if (licensedLogin && !ref.read(offlineLicenseProvider).validForInstitute(asInt(institute?['id']))) {
+          AppToast.error('This account does not belong to the licensed institute.');
+          return;
+        }
+        ref.read(sessionProvider.notifier).setUserInfo(response, licensedLogin: licensedLogin);
         AppToast.success('Login successful');
         if (mounted) context.go(AppRoutes.dashboard);
       });
@@ -306,6 +322,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         onSubmitted: _submit,
       ),
       const SizedBox(height: 16),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Licensed login', style: TextStyle(color: Colors.white)),
+        subtitle: const Text('Turn on to use device activation', style: TextStyle(color: Colors.white70)),
+        value: _licensedLogin,
+        onChanged: _loading ? null : (value) => setState(() => _licensedLogin = value),
+      ),
+      if (_licensedLogin) TextButton(
+        onPressed: () => context.go('/device-activation'),
+        child: const Text('Activate this device'),
+      ),
       // `flex justify-between flex-wrap` (items stretch, so the link's text
       // sits at the top of the row).
       Wrap(

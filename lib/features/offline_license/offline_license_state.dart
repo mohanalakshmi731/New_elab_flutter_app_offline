@@ -46,6 +46,18 @@ class OfflineLicenseState {
       instituteId != null &&
       asInt(certificate?['institute_id']) == instituteId;
 
+  /// Select the institute licensed for this device, falling back to the default.
+  Map<String, dynamic>? selectInstitute(List<dynamic> institutes, {bool licensed = true}) {
+    final licensedId = licensed && isValid ? asInt(certificate?['institute_id']) : null;
+    return asMap(institutes.cast<dynamic>().firstWhere(
+      (item) => licensedId != null && asInt(asMap(item)?['id']) == licensedId,
+      orElse: () => institutes.cast<dynamic>().firstWhere(
+        (item) => asBool(asMap(item)?['is_default']),
+        orElse: () => institutes.isNotEmpty ? institutes.first : null,
+      ),
+    ));
+  }
+
   Map<String, String> get requestHeaders {
     if (!isValid) return const {};
     return {

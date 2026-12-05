@@ -68,6 +68,12 @@ Switch servers by commenting/uncommenting the `BASE_URL` lines.
 
 `.env` is git-ignored. Starting the app without it shows a "configuration missing" screen.
 
+## Licensed device sessions
+
+The Flutter app signs in through the backend `auth/licensed-login` endpoint. Activate each device with an institute license before signing in. An administrator can optionally set the maximum number of concurrently signed-in devices when creating or editing an institute; a blank value is unlimited. Different users on the same activated device share one slot. Logout or an administrator ending a device’s sessions releases its slot; otherwise sessions expire after one day. The separate license device limit still controls how many devices can be activated. Global administrators are exempt from device activation and the concurrent-device limit.
+
+Deploy the backend changes and run its database migrations before releasing this Flutter build. Existing clients keep using the original login endpoint and are not counted by the licensed-app limit.
+
 ## Run
 
 ```sh

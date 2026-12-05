@@ -114,6 +114,11 @@ List<ClassAccess> syncClassAccess(
 
 /// `validateForm()` of Institutecreate.vue.
 String? validateInstituteForm(Map<String, dynamic> form) {
+  final maxDevices = (asString(form['max_concurrent_devices']) ?? '').trim();
+  final maxNumber = int.tryParse(maxDevices);
+  if (maxDevices.isNotEmpty && (maxNumber == null || maxNumber < 1 || maxNumber > 100000)) {
+    return 'Concurrent devices must be between 1 and 100000';
+  }
   if (!jsTruthy(form['user_id'])) {
     return 'Please select an admin user by searching with email';
   }
@@ -149,6 +154,8 @@ Map<String, dynamic> buildCreateInstitutePayload(
       ],
       'logo': logo,
       'is_math_zoro': jsTruthy(form['is_math_zoro']) ? 1 : 0,
+      if ((asString(form['max_concurrent_devices']) ?? '').trim().isNotEmpty)
+        'max_concurrent_devices': asString(form['max_concurrent_devices'])!.trim(),
       'country': 'ind',
     };
 
@@ -187,6 +194,8 @@ Map<String, dynamic> buildUpdateInstituteFields(Map<String, dynamic> form) => {
       'plan_id': '${jsOr(form['plan_id'], '')}',
       'user_id': '${jsOr(form['user_id'], '')}',
       'is_math_zoro': jsTruthy(form['is_math_zoro']) ? 'true' : 'false',
+      if (form.containsKey('max_concurrent_devices'))
+        'max_concurrent_devices': (asString(form['max_concurrent_devices']) ?? '').trim(),
       if (form['image'] is UploadFile) 'logo': form['image'],
     };
 

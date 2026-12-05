@@ -31,6 +31,7 @@ class UserInfo {
     this.isLabAdmin = false,
     this.phone,
     this.mathzoroClassId,
+    this.licensedLogin = true,
   });
 
   final int? id;
@@ -52,6 +53,7 @@ class UserInfo {
   final bool isLabAdmin;
   final String? phone;
   final int? mathzoroClassId;
+  final bool licensedLogin;
 
   UserInfo copyWith({int? mathzoroClassId, int? zslClassId, int? classesId}) =>
       UserInfo(
@@ -72,6 +74,7 @@ class UserInfo {
         isLabAdmin: isLabAdmin,
         phone: phone,
         mathzoroClassId: mathzoroClassId ?? this.mathzoroClassId,
+        licensedLogin: licensedLogin,
       );
 
   Map<String, dynamic> toJson() => {
@@ -92,6 +95,7 @@ class UserInfo {
     'is_labadmin': isLabAdmin,
     'phone': phone,
     'mathzoroclassid': mathzoroClassId,
+    'licensed_login': licensedLogin,
   };
 
   factory UserInfo.fromJson(Map<String, dynamic> j) => UserInfo(
@@ -112,6 +116,7 @@ class UserInfo {
     isLabAdmin: asBool(j['is_labadmin']),
     phone: asString(j['phone']),
     mathzoroClassId: asInt(j['mathzoroclassid']),
+    licensedLogin: j['licensed_login'] != false,
   );
 }
 

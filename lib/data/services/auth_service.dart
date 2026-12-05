@@ -5,8 +5,8 @@ class AuthService {
   AuthService(this._api);
   final ApiClient _api;
 
-  Future<dynamic> login(String email, String password, String modelId) =>
-      _api.post('/auth/login', data: {
+  Future<dynamic> login(String email, String password, String modelId, {bool licensed = true}) =>
+      _api.post(licensed ? '/auth/licensed-login' : '/auth/login', data: {
         'email': email,
         'password': password,
         'model': modelId,

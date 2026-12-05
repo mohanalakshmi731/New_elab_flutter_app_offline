@@ -392,6 +392,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           .read(offlineLicenseProvider)
           .validForInstitute(session.instituteId);
       if (session.role != Role.admin &&
+          (session.userInfo?.licensedLogin ?? true) &&
           !activated &&
           path != '/device-activation') {
         return '/device-activation';

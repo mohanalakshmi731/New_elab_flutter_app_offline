@@ -373,6 +373,16 @@ class _LicenseDevicesDialogState extends ConsumerState<_LicenseDevicesDialog> {
     }
   }
 
+  Future<void> _endSessions(Map<String, dynamic> device) async {
+    if (!await _confirm('Sign out all users on ${device['device_code']}?')) return;
+    try {
+      await ref.read(offlineLicenseServiceProvider).endDeviceSessions(asInt(device['id'])!);
+      await _load();
+    } catch (error) {
+      AppToast.error(ApiClient.messageOf(error));
+    }
+  }
+
   Future<void> _delete(Map<String, dynamic> device) async {
     if (!await _confirm(
       'Delete ${device['device_code']} and release its license seat?',
@@ -421,6 +431,12 @@ class _LicenseDevicesDialogState extends ConsumerState<_LicenseDevicesDialog> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
+                  TableActionIcon(
+                    icon: BootstrapIcons.box_arrow_right,
+                    tooltip: 'End device sessions',
+                    onTap: device['is_deleted'] == true ? null : () => _endSessions(device),
+                  ),
+                  const SizedBox(width: 14),
                   TableActionIcon(
                     icon: BootstrapIcons.pause_circle,
                     tooltip: 'Disable device',

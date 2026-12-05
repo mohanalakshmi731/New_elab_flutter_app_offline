@@ -1,3 +1,4 @@
+import '../features/offline_license/offline_license_state.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -30,21 +31,14 @@ class SessionController extends Notifier<SessionState> {
 
   /// Port of `setUserInfo(response)` — builds the session from the
   /// `/auth/login` (or 2FA verify) response.
-  void setUserInfo(dynamic response) {
+  void setUserInfo(dynamic response, {bool licensedLogin = true}) {
     final res = asMap(response) ?? const {};
     final user = asMap(res['user']) ?? const {};
     String? role;
     if (user['isAdmin'] == true) role = Role.admin;
 
     final institutes = asList(res['institutes']);
-    final institute =
-        asMap(
-          institutes.cast<dynamic>().firstWhere(
-            (i) => asBool(asMap(i)?['is_default']),
-            orElse: () => institutes.isNotEmpty ? institutes.first : null,
-          ),
-        ) ??
-        const <String, dynamic>{};
+    final institute = ref.read(offlineLicenseProvider).selectInstitute(institutes, licensed: licensedLogin) ?? const <String, dynamic>{};
 
     final instituteId = asInt(institute['id']);
     final student = asMap(institute['student']);
@@ -82,6 +76,7 @@ class SessionController extends Notifier<SessionState> {
         : '$first $last';
 
     final userInfo = UserInfo(
+      licensedLogin: licensedLogin,
       id: asInt(user['id']),
       username: username,
       token: asString(res['token2'] ?? res['token']) ?? '',

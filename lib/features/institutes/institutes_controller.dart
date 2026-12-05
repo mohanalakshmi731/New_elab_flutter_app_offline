@@ -25,6 +25,7 @@ const Map<String, dynamic> initialInstituteForm = {
   'country_id': null,
   'email': '',
   'allclass': <Object>[],
+  'max_concurrent_devices': '',
   'is_math_zoro': '',
   'country': '',
 };

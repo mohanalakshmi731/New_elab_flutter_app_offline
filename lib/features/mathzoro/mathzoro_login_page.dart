@@ -1,3 +1,5 @@
+import '../offline_license/offline_license_state.dart';
+import '../auth/concurrent_device_dialog.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -55,6 +57,7 @@ class _MathZoroLoginPageState extends ConsumerState<MathZoroLoginPage>
   bool _resetLinkSent = false;
   bool _showForgotPasswordForm = false;
   bool _isLoading = false;
+  bool _licensedLogin = false;
 
   /// `floatDeco 7s ease-in-out infinite`.
   late final AnimationController _float =
@@ -152,22 +155,27 @@ class _MathZoroLoginPageState extends ConsumerState<MathZoroLoginPage>
   Future<void> _handleLogin() async {
     try {
       _setLoading(true);
+      final licensedLogin = _licensedLogin;
+      if (licensedLogin && !ref.read(offlineLicenseProvider).isValid) {
+        if (mounted) context.go('/device-activation');
+        return;
+      }
 
       // sessionStorage.clear() — also drops the previous class selection.
       _mz.reset();
 
       final response = await ref
           .read(authServiceProvider)
-          .login(_username.text, _password.text, const Uuid().v4());
-
-      // setUserInfo initialises all base state including rawStudentBatches
-      ref.read(sessionProvider.notifier).setUserInfo(response);
+          .login(_username.text, _password.text, const Uuid().v4(), licensed: licensedLogin);
 
       final institutes = asList(asMap(response)?['institutes']);
-      final institute = asMap(institutes.cast<dynamic>().firstWhere(
-            (i) => jsTruthy(asMap(i)?['is_default']),
-            orElse: () => institutes.isNotEmpty ? institutes.first : null,
-          ));
+      final institute = ref.read(offlineLicenseProvider).selectInstitute(institutes, licensed: licensedLogin);
+      if (licensedLogin && !ref.read(offlineLicenseProvider).validForInstitute(asInt(institute?['id']))) {
+        AppToast.error('This account does not belong to the licensed institute.');
+        return;
+      }
+      // Initialise the session only after validating the selected institute.
+      ref.read(sessionProvider.notifier).setUserInfo(response, licensedLogin: licensedLogin);
 
       final role = asString(dig(institute, ['roles', 0, 'name']));
       final isMathZoro = jsTruthy(institute?['is_math_zoro']);
@@ -263,6 +271,7 @@ class _MathZoroLoginPageState extends ConsumerState<MathZoroLoginPage>
       if (mounted) context.go(AppRoutes.dashboard);
     } catch (e) {
       debugPrint('$e');
+      if (mounted && await showConcurrentDeviceLimit(context, e)) return;
       _toastError(e, 'Login failed');
     } finally {
       _setLoading(false);
@@ -559,7 +568,18 @@ class _MathZoroLoginPageState extends ConsumerState<MathZoroLoginPage>
             onTap: () => setState(() => _showForgotPasswordForm = true),
           ),
         ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Licensed login', style: TextStyle(color: Colors.white)),
+          subtitle: const Text('Turn on to use device activation', style: TextStyle(color: Colors.white70)),
+          value: _licensedLogin,
+          onChanged: _isLoading ? null : (value) => setState(() => _licensedLogin = value),
+        ),
         _GradientButton(label: 'Sign In →', mobile: mobile, onTap: _submit),
+        if (_licensedLogin) TextButton(
+          onPressed: () => context.go('/device-activation'),
+          child: const Text('Activate this device'),
+        ),
       ]);
     }
 

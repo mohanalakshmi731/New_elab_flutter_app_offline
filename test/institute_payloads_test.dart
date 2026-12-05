@@ -222,6 +222,18 @@ void main() {
         containsPair('logo', img));
   });
 
+  test('concurrent device limit is validated and carried through institute forms', () {
+    final form = <String, dynamic>{
+      'user_id': '5', 'name': 'Institute', 'email': 'a@b.co', 'plan_id': 3,
+      'max_concurrent_devices': '4',
+    };
+    expect(validateInstituteForm(form), isNull);
+    expect(buildCreateInstitutePayload(form, const [], null)['max_concurrent_devices'], '4');
+    expect(buildUpdateInstituteFields(form)['max_concurrent_devices'], '4');
+    expect(validateInstituteForm({...form, 'max_concurrent_devices': '0'}), isNotNull);
+    expect(buildUpdateInstituteFields({...form, 'max_concurrent_devices': ''})['max_concurrent_devices'], '');
+  });
+
   test('invite link and class select text', () {
     expect(buildInviteLink('https://app.x', 'AB C&1'), 'https://app.x/signup?code=AB%20C%261');
     final all = [
